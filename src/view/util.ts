@@ -1,9 +1,11 @@
-import { Hooks } from 'snabbdom';
-import { glyphs } from './glyph';
-import { Translate } from '../interfaces';
-import { Piece, Rank } from '@lichess-org/chessground/types';
+import { type Piece, type Rank } from '@lichess-org/chessground/types';
+import { type Hooks } from 'snabbdom';
 
-export function bindMobileMousedown(el: HTMLElement, f: (e: Event) => unknown, redraw?: () => void): void {
+import { type Translate } from '../interfaces';
+
+import { glyphs } from './glyph';
+
+export function bindMobileMousedown(el: HTMLElement, f: (e: Event) => void, redraw?: () => void): void {
   for (const mousedownEvent of ['touchstart', 'mousedown']) {
     el.addEventListener(
       mousedownEvent,
@@ -70,7 +72,7 @@ export const formatMoveForScreenReader = (san: string, nags?: number[], translat
   if (nags && nags.length > 0) {
     const annotations = nags
       .map(nag => glyphs[nag]?.name)
-      .filter(name => name)
+      .filter(Boolean)
       .join(', ');
 
     if (annotations) {

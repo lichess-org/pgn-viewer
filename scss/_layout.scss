@@ -9,11 +9,12 @@ $board-min-width: 200px !default;
 .lpv {
   display: grid;
   overflow: hidden;
-  grid-row-gap: 0;
+  row-gap: 0;
 
   --controls-height: #{$controls-height};
+
   &--controls-false {
-    --controls-height: 0em;
+    --controls-height: 0px; // Keep a length for calc() when controls are hidden.
   }
 
   &--moves-false {
@@ -37,8 +38,8 @@ $board-min-width: 200px !default;
       'board'
       'controls'
       'side';
-    grid-template-columns: minmax($board-min-width, calc(100vh - var(--controls-height) - #{$grid-side-row}));
-    grid-template-rows: auto var(--controls-height) 1fr;
+    grid-template-rows: auto var(--controls-height) $grid-side-row;
+
     .lpv__controls {
       border-bottom: 1px solid var(--c-lpv-border, $lpv-border);
     }
@@ -52,16 +53,20 @@ $board-min-width: 200px !default;
       minmax($board-min-width, calc(100vh - var(--controls-height)))
       $grid-side-column-full-screen;
     grid-template-rows: auto var(--controls-height);
+
     @media (max-width: #{$moves-auto-to-right}) {
       grid-template-areas:
         'board'
         'controls'
         'side';
-      grid-template-columns: minmax(
-        $board-min-width,
-        calc(100vh - var(--controls-height) - #{$grid-side-row})
-      );
-      grid-template-rows: auto var(--controls-height) 1fr;
+      min-height: 100vh;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto var(--controls-height) minmax(2em, 1fr);
+
+      .lpv__board {
+        width: min(100%, max($board-min-width, calc(100vh - var(--controls-height) - #{$grid-side-row})));
+        justify-self: center;
+      }
     }
   }
 
@@ -91,11 +96,8 @@ $board-min-width: 200px !default;
         'player-bot'
         'controls'
         'side';
-      grid-template-columns: minmax(
-        $board-min-width,
-        calc(100vh - 2 * #{$player-height} - var(--controls-height) - #{$grid-side-row})
-      );
-      grid-template-rows: $player-height auto $player-height var(--controls-height) 1fr;
+      grid-template-rows: $player-height auto $player-height var(--controls-height) $grid-side-row;
+
       .lpv__controls {
         border-bottom: 1px solid var(--c-lpv-border, $lpv-border);
       }
@@ -111,6 +113,7 @@ $board-min-width: 200px !default;
         minmax($board-min-width, calc(100vh - 2 * #{$player-height} - var(--controls-height)))
         $grid-side-column-full-screen;
       grid-template-rows: $player-height auto $player-height var(--controls-height);
+
       @media (max-width: #{$moves-auto-to-right}) {
         grid-template-areas:
           'player-top'
@@ -118,11 +121,18 @@ $board-min-width: 200px !default;
           'player-bot'
           'controls'
           'side';
-        grid-template-columns: minmax(
-          $board-min-width,
-          calc(100vh - 2 * #{$player-height} - var(--controls-height) - #{$grid-side-row})
-        );
-        grid-template-rows: $player-height auto $player-height var(--controls-height) 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: $player-height auto $player-height var(--controls-height) minmax(2em, 1fr);
+
+        .lpv__board {
+          width: min(
+            100%,
+            max(
+              $board-min-width,
+              calc(100vh - 2 * #{$player-height} - var(--controls-height) - #{$grid-side-row})
+            )
+          );
+        }
       }
     }
   }
@@ -130,21 +140,27 @@ $board-min-width: 200px !default;
   &__board {
     grid-area: board;
   }
+
   &__side {
     grid-area: side;
   }
+
   &__player--top {
     grid-area: player-top;
   }
+
   &__player--bottom {
     grid-area: player-bot;
   }
+
   &__controls {
     grid-area: controls;
   }
+
   &__menu,
   &__pgn {
     grid-area: 1 / 1 / 2 / 2;
+
     .lpv--players & {
       grid-area: 1 / 1 / 4 / 2;
     }

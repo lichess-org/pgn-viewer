@@ -1,11 +1,13 @@
-import { h, VNode } from 'snabbdom';
-import PgnViewer from '../pgnViewer';
-import { MoveNode } from '../game';
-import { MoveData, Translate } from '../interfaces';
+import { h, type VNode } from 'snabbdom';
+
+import { type MoveNode } from '../game';
+import { type MoveData, type Translate } from '../interfaces';
 import { Path } from '../path';
-import { renderNag } from './glyph';
-import { formatMoveForScreenReader } from './util';
+import type PgnViewer from '../pgnViewer';
+
 import { ariaHidden, presentation } from './aria';
+import { renderNag, renderRepetition } from './glyph';
+import { formatMoveForScreenReader } from './util';
 
 export const renderMoves = (ctrl: PgnViewer) =>
   h('div.lpv__side', [
@@ -23,7 +25,7 @@ export const renderMoves = (ctrl: PgnViewer) =>
             el.addEventListener(
               'click',
               e => {
-                const path = (e.target as HTMLElement).getAttribute('data-path');
+                const path = (e.target as HTMLElement).closest('[data-path]')?.getAttribute('data-path');
                 if (path) ctrl.toPath(new Path(path));
               },
               { passive: true },
@@ -43,7 +45,7 @@ export const renderMoves = (ctrl: PgnViewer) =>
 
 const renderResultComment = (ctrl: PgnViewer) => {
   const res = ctrl.game.metadata.result;
-  return res && res != '*'
+  return res && res !== '*'
     ? [
         h(
           'comment.result',
@@ -66,11 +68,11 @@ const makeMoveNodes = (ctrl: PgnViewer): Array<VNode | undefined> => {
   const elms: VNode[] = [];
   let node: MoveNode | undefined,
     variations: MoveNode[] = ctrl.game.moves.children.slice(1);
-  if (ctrl.game.initial.pos.turn == 'black' && ctrl.game.mainline[0])
+  if (ctrl.game.initial.pos.turn === 'black' && ctrl.game.mainline[0])
     elms.push(indexNode(ctrl.game.initial.pos.fullmoves), emptyMove());
-  while ((node = (node || ctrl.game.moves).children[0])) {
+  while ((node = (node ?? ctrl.game.moves).children[0])) {
     const move = node.data;
-    const oddMove = move.ply % 2 == 1;
+    const oddMove = move.ply % 2 === 1;
     if (oddMove) elms.push(indexNode(moveTurn(move)));
     elms.push(moveDom(move));
     const addEmptyMove = oddMove && (variations.length || move.comments.length) && node.children.length;
@@ -86,18 +88,22 @@ const makeMoveNodes = (ctrl: PgnViewer): Array<VNode | undefined> => {
 type MoveToDom = (move: MoveData) => VNode;
 
 const makeMainVariation = (translate: Translate, moveDom: MoveToDom, node: MoveNode) =>
-  h('variation', { attrs: { role: 'group', 'aria-label': translate('aria.variation') } }, [
-    ...node.data.startingComments.map(commentNode),
-    ...makeVariationMoves(moveDom, node),
-  ]);
+  h(
+    'variation',
+    { attrs: { role: 'group', 'aria-label': translate('aria.variation') } },
+    makeVariationMoves(moveDom, node),
+  );
 
 const makeVariationMoves = (moveDom: MoveToDom, node: MoveNode) => {
   let elms: VNode[] = [];
   let variations: MoveNode[] = [];
-  if (node.data.ply % 2 == 0) elms.push(h('index', { attrs: presentation }, [moveTurn(node.data), '...']));
+  let firstMove = true;
   do {
     const move = node.data;
-    if (move.ply % 2 == 1) elms.push(h('index', { attrs: presentation }, [moveTurn(move), '.']));
+    move.startingComments.forEach(comment => elms.push(commentNode(comment)));
+    if (firstMove && move.ply % 2 === 0)
+      elms.push(h('index', { attrs: presentation }, [moveTurn(move), '...']));
+    if (move.ply % 2 === 1) elms.push(h('index', { attrs: presentation }, [moveTurn(move), '.']));
     elms.push(moveDom(move));
     move.comments.forEach(comment => elms.push(commentNode(comment)));
     variations.forEach(variation => {
@@ -105,6 +111,7 @@ const makeVariationMoves = (moveDom: MoveToDom, node: MoveNode) => {
     });
     variations = node.children.slice(1);
     node = node.children[0];
+    firstMove = false;
   } while (node);
   return elms;
 };
@@ -134,13 +141,17 @@ const renderMove = (ctrl: PgnViewer) => (move: MoveData) =>
         ),
       },
     },
-    [move.san, ...move.nags.map(renderNag)],
+    [
+      move.san,
+      ...move.nags.map(renderNag),
+      ...(ctrl.opts.showRepetitions ? [renderRepetition(move.repetition)] : []),
+    ],
   );
 
 const autoScroll = (ctrl: PgnViewer, cont: HTMLElement) => {
   const target = cont.querySelector<HTMLElement>('.current');
   if (!target) {
-    cont.scrollTop = ctrl.path.empty() ? 0 : 99999;
+    cont.scrollTop = ctrl.path.empty() ? 0 : 99_999;
     return;
   }
   cont.scrollTop = target.offsetTop - cont.offsetHeight / 2 + target.offsetHeight;

@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
 import { isNormal, parseSquare } from 'chessops';
-import { makeGame } from '../src/pgn';
+import { expect, test } from 'vitest';
+
+import { makeGame, parseComments } from '../src/pgn';
 
 test('single move pgn', () => {
   const lastMove = makeGame('e4')!.moves.children[0].data;
@@ -57,8 +58,63 @@ test('question mark player names', () => {
 `;
   expect(makeGame(pgn).hasPlayerName()).toBe(false);
 });
+
+test('filters Lichess author annotations from displayed comments', () => {
+  const game = makeGame('1. e4 { [%anno "Bobby", bobby] The London System } e5 *');
+
+  expect(game.moves.children[0].data.comments).toEqual(['The London System']);
+});
+
+test('keeps supported PGN commands while filtering author annotations', () => {
+  const game = makeGame('1. e4 { [%anno "Bobby", bobby] [%cal Ge2e4] note } e5 *');
+
+  expect(game.moves.children[0].data.comments).toEqual(['note']);
+  expect(game.moves.children[0].data.shapes).toHaveLength(1);
+});
 test('empty player rating', () => {
   const pgn = `[Event "Import"]
 `;
   expect(makeGame(pgn).players.white.rating).toBe(undefined);
+});
+
+test('starting comments before moves in variations are preserved', () => {
+  const pgn = `[Event "Sample event"]
+[Site "Github"]
+[Date "????.??.??"]
+[White "Sveshnikov"]
+[Black "9.Nab1"]
+[Result "*"]
+
+1.e4 c5 2.Nf3 Nc6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 e5 6.Ndb5 d6 7.Bg5 a6 8.Na3 b5 ({Again, White has two main options. We'll see} Nd5 {in quite detail, but here, let's explore another knight jump that has gained some popularity recently.}) 9.Nab1 *`;
+
+  const game = makeGame(pgn);
+  const mainline = Array.from(game.moves.mainline());
+  const na3 = mainline.find(move => move.san === 'Na3');
+  const variation = na3 && game.nodeAt(na3.path)?.children.find(child => child.data.san === 'Nd5');
+
+  expect(variation?.data.startingComments).toContain("Again, White has two main options. We'll see");
+  expect(variation?.data.comments).toContain(
+    "in quite detail, but here, let's explore another knight jump that has gained some popularity recently.",
+  );
+  expect(parseComments(['first comment', '[%anno "id" name] second comment']).texts).toEqual([
+    'first comment',
+    'second comment',
+  ]);
+});
+
+test('threefold repetition is marked on the final position occurrences', () => {
+  const mainline = makeGame('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8').mainline;
+  expect(mainline[3].repetition).toBe(2);
+  expect(mainline[7].repetition).toBe(3);
+  expect(mainline[0].repetition).toBe(undefined);
+});
+
+test('positions repeated only twice are not marked', () => {
+  const mainline = makeGame('1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6').mainline;
+  expect(mainline.every(move => move.repetition === undefined)).toBe(true);
+});
+
+test('games not ending in repetition are not marked', () => {
+  const mainline = makeGame('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6').mainline;
+  expect(mainline.every(move => move.repetition === undefined)).toBe(true);
 });

@@ -1,7 +1,7 @@
 {
   "name": "@lichess-org/pgn-viewer",
   "license": "GPL-3.0-or-later",
-  "version": "2.5.7",
+  "version": "2.7.3",
   "// version is managed by the build system": "",
   "repository": "github:lichess-org/pgn-viewer",
   "author": "Lichess Team <contact@lichess.org>",
@@ -35,31 +35,33 @@
     }
   },
   "dependencies": {
-    "@lichess-org/chessground": "^10.0.1",
-    "chessops": "^0.15.0",
-    "snabbdom": "^3.5.1"
+    "@lichess-org/chessground": "^10.4.2",
+    "chessops": "^0.15.1",
+    "snabbdom": "3.5.1"
   },
-  "// snabbdom pinned to 3.5.1 until https://github.com/snabbdom/snabbdom/issues/1114 is resolved": "",
   "devDependencies": {
-    "@types/node": "^24.3.1",
-    "@typescript-eslint/eslint-plugin": "^8.42.0",
-    "@typescript-eslint/parser": "^8.42.0",
-    "esbuild": "^0.25.9",
-    "eslint": "^9.35.0",
+    "@types/node": "^24.12.0",
+    "esbuild": "^0.28.2",
     "http-server": "^14.1.1",
-    "prettier": "^3.6.2",
-    "sass": "^1.92.1",
-    "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "oxfmt": "0.68.0",
+    "oxlint": "1.85.0",
+    "oxlint-plugin-golden": "^0.1.2",
+    "oxlint-tsgolint": "7.0.2001",
+    "sasso": "^0.21.0",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
   },
   "scripts": {
     "compile": "tsc --incremental",
-    "format": "prettier --write --log-level warn .",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "bundle": "esbuild src/main.ts --bundle --format=esm --platform=browser",
     "bundle-dev": "pnpm run bundle --outfile=demo/lichess-pgn-viewer.js",
     "bundle-prod": "pnpm run bundle --minify --outfile=dist/lichess-pgn-viewer.min.js",
-    "sass-dev": "sass --no-source-map --update --style=expanded scss:demo",
-    "sass-prod": "sass --no-source-map --style=compressed scss:dist",
+    "sass-dev": "sasso --no-source-map --update --style=expanded scss:demo",
+    "sass-prod": "sasso --no-source-map --silence-deprecation=import --style=compressed scss:dist",
     "prod": "pnpm run sass-prod && pnpm run bundle-prod",
     "demo": "pnpm run sass-dev && pnpm run bundle-dev && http-server demo",
     "test": "vitest run",
@@ -67,11 +69,12 @@
     "dist": "pnpm run compile && pnpm run prod && pnpm run sass-dev && pnpm run bundle-dev"
   },
   "files": [
-    "demo/*",
     "dist/*",
-    "view/*",
-    "scss/*",
-    "src/**/*"
+    "scss/*"
   ],
-  "packageManager": "pnpm@9.15.0+sha512.76e2379760a4328ec4415815bcd6628dee727af3779aaa4c914e3944156c4299921a89f976381ee107d41f12cfa4b66681ca9c718f0668fa0831ed4c6d8ba56c"
+  "packageManager": "pnpm@12.9.0",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=12"
+  }
 }

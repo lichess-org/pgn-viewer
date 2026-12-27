@@ -6,14 +6,17 @@
     display: flex;
     flex-flow: column;
     justify-content: center;
+
     .lpv__fbt {
       text-align: left;
       padding: 0.8em 2.5em;
       transition: none;
+
       &::before {
         color: var(--c-lpv-accent, $lpv-accent);
         font-size: 2em;
       }
+
       &:hover::before {
         color: var(--c-lpv-accent-over, $lpv-accent-over);
       }
@@ -26,6 +29,8 @@
       background: var(--c-lpv-pgn-text, $lpv-pgn-text);
       color: var(--c-lpv-font, $lpv-font);
       padding: 0.8em 1.3em;
+      font-family: monospace;
+      font-size: 0.8em;
     }
   }
 }

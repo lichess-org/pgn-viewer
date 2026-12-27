@@ -6,13 +6,15 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24.1.0
+          node-version: 24
           cache: pnpm
       - run: pnpm install
+      - run: pnpm lint
+      - run: pnpm format:check
       - run: pnpm run test
       - name: Compile sass
         run: pnpm run sass-prod
