@@ -1,6 +1,10 @@
 import LichessPgnViewer from './lichess-pgn-viewer.js';
 
+const params = new URLSearchParams(location.search);
+
 LichessPgnViewer(document.querySelector('div'), {
+  showPlayers: params.has('no-players') ? false : 'auto',
+  showControls: !params.has('no-controls'),
   pgn: `[Event "FIDE World Championship 2024"]
 [Site "Singapore, Singapore"]
 [Date "2024.11.30"]
